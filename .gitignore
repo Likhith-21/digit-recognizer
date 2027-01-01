@@ -1,0 +1,29 @@
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+
+# Jupyter Notebook temporary files
+.ipynb_checkpoints/
+
+# Python virtual environments
+venv/
+.venv/
+env/
+tensorflow_env/
+
+# macOS system files
+.DS_Store
+._*
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Sensitive information
+.env
+.env.*
+
+# Temporary files
+*.tmp
+*.log
