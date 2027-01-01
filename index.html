@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digit Recognizer by Likhith-21</title>
+<meta name="description" content="Draw a digit and a neural network trained on MNIST reads it in your browser. 97.83% test accuracy, with all 217 mistakes on show.">
+<meta property="og:title" content="Digit Recognizer">
+<meta property="og:description" content="Draw a digit and a neural network reads it, live in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://likhith-21.github.io/digit-recognizer/">
+<meta property="og:image" content="https://likhith-21.github.io/digit-recognizer/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' fill='%23fff' stroke='%2372BF97' stroke-width='3'/><path d='M10 9h12l-7 15' fill='none' stroke='%2314213D' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preload" href="atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="name" href="#draw">Digit Recognizer</a>
+  <nav aria-label="Main">
+    <a href="#mistakes">Mistakes</a>
+    <a href="#network">Network</a>
+    <a href="https://github.com/Likhith-21/digit-recognizer">Code</a>
+  </nav>
+</header>
+<main>
+<section id="draw" class="wrap hero">
+  <div class="intro">
+    <h1>Draw a digit. My network will read it.</h1>
+    <p>I trained a small neural network on 48,000 handwritten digits from the MNIST dataset. It runs here in your browser, so your drawing stays on your device.</p>
+  </div>
+  <div class="form">
+    <div class="pad">
+      <canvas id="pad" width="450" height="450" role="img" aria-label="Drawing area. Draw one digit with a finger, pen or mouse."></canvas>
+      <p id="hint">Draw one digit, 0 to 9</p>
+    </div>
+    <ol id="boxes" class="boxes" aria-hidden="true"></ol>
+    <div class="readout">
+      <canvas id="seen" width="28" height="28" role="img" aria-label="Your drawing as the network receives it, 28 by 28 pixels"></canvas>
+      <p id="answer" aria-live="polite">Loading the network</p>
+      <button id="clear" type="button" disabled>Clear</button>
+    </div>
+  </div>
+</section>
+
+<section id="mistakes" class="band">
+  <div class="wrap">
+    <h2>It misread 217 of 10,000 test digits. Here is every one.</h2>
+    <p class="lead">That is 97.83% accuracy on images the network had never seen. The red number under each one is what it read. In 102 of these it was more than 90% confident, so a high score does not mean a right answer.</p>
+    <div class="filter" role="group" aria-label="Show mistakes by true digit" id="filter"></div>
+    <p id="detail" class="detail" aria-live="polite">Select a digit to see what happened.</p>
+    <ul id="grid" class="grid"></ul>
+    <button id="more" type="button" hidden></button>
+    <p class="lead after">The most common mix-ups are 4 read as 9, 9 read as 4, and 5 read as 3, with 12 of each.</p>
+  </div>
+</section>
+
+<section id="network" class="wrap split">
+  <div>
+    <h2>Three hidden layers, 242,762 parameters</h2>
+    <p>The network is a multilayer perceptron built with TensorFlow and Keras. It sees an image as a flat list of 784 brightness values, with no idea which pixels are neighbours. That makes it a simple baseline to improve on.</p>
+    <p>It trained for 10 epochs with the Adam optimiser, in batches of 32.</p>
+  </div>
+  <table>
+    <thead><tr><th scope="col">Layer</th><th scope="col" class="n">Outputs</th><th scope="col" class="n">Parameters</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Flattened image</th><td class="n">784</td><td class="n">0</td></tr>
+      <tr><th scope="row">Dense, ReLU</th><td class="n">256</td><td class="n">200,960</td></tr>
+      <tr><th scope="row">Dense, ReLU</th><td class="n">128</td><td class="n">32,896</td></tr>
+      <tr><th scope="row">Dense, ReLU</th><td class="n">64</td><td class="n">8,256</td></tr>
+      <tr><th scope="row">Dense, softmax</th><td class="n">10</td><td class="n">650</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="wrap split rule">
+  <div>
+    <h2>It started memorising after epoch 3</h2>
+    <p>Training loss kept falling, but loss on the 12,000 validation images was lowest at epoch 3 and then drifted up. The network was learning its training set by heart.</p>
+    <p>Early stopping and regularisation are the next things I plan to try.</p>
+  </div>
+  <figure>
+    <figcaption>Loss per epoch, lower is better</figcaption>
+    <div id="chart"></div>
+    <details><summary>Show the numbers</summary><div id="chart-table"></div></details>
+  </figure>
+</section>
+
+<section class="wrap split rule">
+  <div>
+    <h2>Making a drawing look like MNIST</h2>
+    <p>The network only knows images prepared the MNIST way, so your drawing gets the same treatment before it is read.</p>
+    <p>Centring matters. Test digits centred by their edges scored only 85.7%, against 96.8% when centred by weight. A 7 centred by its edges often reads as a 1.</p>
+    <p>The 97.83% was measured on MNIST images as supplied. I have not yet measured accuracy on drawings like yours, and it may be lower.</p>
+  </div>
+  <ol class="steps">
+    <li><strong>Crop</strong> to the edges of the drawing.</li>
+    <li><strong>Shrink</strong> it to fit 20 × 20 pixels, keeping its proportions.</li>
+    <li><strong>Centre</strong> it on a 28 × 28 image by its weight, not its edges.</li>
+    <li><strong>Scale</strong> each pixel to a number from 0 to 1.</li>
+  </ol>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div>
+      <h2>Run it on your computer</h2>
+      <p>The desktop version uses a Python Turtle window. Draw with the mouse, then press P to predict, C to clear or Esc to close.</p>
+      <p><a class="button" href="https://github.com/Likhith-21/digit-recognizer">View the code on GitHub</a></p>
+    </div>
+    <pre tabindex="0" aria-label="Setup commands"><code>git clone https://github.com/Likhith-21/digit-recognizer
+cd digit-recognizer
+python -m pip install -r requirements.txt
+python digit_recognizer.py</code></pre>
+  </div>
+</section>
+
+<section class="wrap split">
+  <h2>What I plan to build next</h2>
+  <ul class="next">
+    <li>A desktop window that shows the prediction and all ten scores</li>
+    <li>A test set of real drawings, to measure accuracy outside MNIST</li>
+    <li>Regularisation and early stopping</li>
+    <li>A convolutional network to compare with this one</li>
+  </ul>
+</section>
+</main>
+<footer class="wrap">
+  <p>Built by <a href="https://github.com/Likhith-21">Likhith-21</a>. Digits from the MNIST dataset by Yann LeCun, Corinna Cortes and Christopher J. C. Burges.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
